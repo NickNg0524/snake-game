@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>贪吃蛇</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #101820; color: #fff; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+    .app { width: min(96vw, 620px); padding: 12px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    h1 { font-size: 22px; margin: 0; } .score { color: #b7efc5; font-weight: 700; }
+    button { border: 0; border-radius: 10px; background: #2570dd; color: #fff; font: inherit; padding: 10px 13px; cursor: pointer; touch-action: manipulation; }
+    canvas { width: 100%; aspect-ratio: 1; display: block; background: #07111c; border-radius: 12px; box-shadow: 0 8px 30px #0008; touch-action: none; }
+    .hint { color: #afc1ce; text-align: center; font-size: 13px; margin: 10px 0; }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 310px; margin: auto; }
+    .controls button { min-height: 52px; font-size: 24px; background: #218838; } .controls .empty { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header><h1>🐍 贪吃蛇</h1><span class="score" id="score">得分：0</span><button id="restart">重新开始</button><button id="fullscreen">全屏</button></header>
+    <canvas id="game" width="600" height="600" aria-label="贪吃蛇游戏"></canvas>
+    <p class="hint" id="hint">方向键 / WASD / 下方按钮操作；手机也支持滑动</p>
+    <section class="controls" aria-label="方向控制">
+      <i class="empty"></i><button data-d="up">▲</button><i class="empty"></i>
+      <button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button>
+    </section>
+  </main>
+  <script>
+    const canvas = document.querySelector('#game'), ctx = canvas.getContext('2d');
+    const scoreEl = document.querySelector('#score'), hint = document.querySelector('#hint');
+    const cells = 20, size = canvas.width / cells;
+    const dirs = {up:[0,-1], down:[0,1], left:[-1,0], right:[1,0]};
+    let snake, food, direction, nextDirection, score, alive, timer;
+    function randomFood() { const free=[]; for(let x=0;x<cells;x++) for(let y=0;y<cells;y++) if(!snake.some(p=>p[0]===x&&p[1]===y)) free.push([x,y]); return free[Math.floor(Math.random()*free.length)]; }
+    function reset() { clearInterval(timer); snake=[[10,10],[9,10],[8,10]]; direction=nextDirection=[1,0]; score=0; alive=true; food=randomFood(); scoreEl.textContent='得分：0'; hint.textContent='方向键 / WASD / 下方按钮操作；手机也支持滑动'; draw(); timer=setInterval(tick, 140); }
+    function move(d) { const n=dirs[d]; if(n && !(n[0]===-direction[0] && n[1]===-direction[1])) nextDirection=n; }
+    function tick() { if(!alive) return; direction=nextDirection; const h=[snake[0][0]+direction[0],snake[0][1]+direction[1]]; if(h[0]<0||h[0]>=cells||h[1]<0||h[1]>=cells||snake.some(p=>p[0]===h[0]&&p[1]===h[1])) { alive=false; clearInterval(timer); hint.textContent='游戏结束！点击“重新开始”再玩一次'; draw(); return; } snake.unshift(h); if(h[0]===food[0]&&h[1]===food[1]) { score+=10; scoreEl.textContent='得分：'+score; food=randomFood(); } else snake.pop(); draw(); }
+    function draw() { ctx.fillStyle='#07111c';ctx.fillRect(0,0,600,600); ctx.strokeStyle='#102131';ctx.lineWidth=1; for(let i=0;i<=cells;i++){ctx.beginPath();ctx.moveTo(i*size,0);ctx.lineTo(i*size,600);ctx.moveTo(0,i*size);ctx.lineTo(600,i*size);ctx.stroke();} ctx.fillStyle='#ff5c5c';ctx.beginPath();ctx.arc((food[0]+.5)*size,(food[1]+.5)*size,size*.32,0,Math.PI*2);ctx.fill(); snake.forEach((p,i)=>{ctx.fillStyle=i?'#38b000':'#b7efc5';ctx.fillRect(p[0]*size+3,p[1]*size+3,size-6,size-6);}); if(!alive){ctx.fillStyle='#000a';ctx.fillRect(0,250,600,100);ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText('游戏结束',300,310);} }
+    document.addEventListener('keydown', e=>{const key={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'}[e.key]; if(key){e.preventDefault();move(key);}});
+    document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>move(b.dataset.d)));
+    document.querySelector('#restart').addEventListener('click',reset);
+    document.querySelector('#fullscreen').addEventListener('click',()=>document.documentElement.requestFullscreen?.());
+    let start; canvas.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY]); canvas.addEventListener('pointerup',e=>{if(!start)return;let dx=e.clientX-start[0],dy=e.clientY-start[1]; if(Math.max(Math.abs(dx),Math.abs(dy))>25) move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')); start=null;});
+    reset();
+  </script>
+</body>
+</html>
